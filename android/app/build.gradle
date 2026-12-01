@@ -50,6 +50,8 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
+    // v1.3 phone-number hint needs ActivityResultContracts.IntentSenderRequest (androidx.activity 1.7+); appcompat 1.6.1 only brings activity 1.6.x.
+    implementation 'androidx.activity:activity:1.8.0'
     // Native Google Sign-In (in-app account picker, no browser):
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
 }
