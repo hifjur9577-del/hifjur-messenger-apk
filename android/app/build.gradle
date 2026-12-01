@@ -2,14 +2,6 @@ plugins {
     id 'com.android.application'
 }
 
-configurations.all {
-    resolutionStrategy {
-        // Align Kotlin stdlib jdk7/jdk8 with stdlib 1.8.22 (activity 1.8.0): the 1.6.21 jdk jars duplicate classes now in stdlib.
-        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
-        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
-        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
-    }
-}
 android {
     namespace 'live.hifjur.messenger'
     compileSdk 34
@@ -58,8 +50,6 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
-    // v1.3 phone-number hint needs ActivityResultContracts.IntentSenderRequest (androidx.activity 1.7+); appcompat 1.6.1 only brings activity 1.6.x.
-    implementation 'androidx.activity:activity:1.8.0'
     // Native Google Sign-In (in-app account picker, no browser):
     implementation 'com.google.android.gms:play-services-auth:21.2.0'
 }

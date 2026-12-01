@@ -31,6 +31,7 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -163,7 +164,7 @@ public class MainActivity extends AppCompatActivity {
     // Play Services shows the system picker with the number(s) of the
     // SIM(s) in this phone. The chosen number is proof of ownership —
     // it can only come from a SIM that is in this phone.
-    private final ActivityResultLauncher<ActivityResultContracts.IntentSenderRequest> phoneHintLauncher =
+    private final ActivityResultLauncher<IntentSenderRequest> phoneHintLauncher =
             registerForActivityResult(
                     new ActivityResultContracts.StartIntentSenderForResult(),
                     result -> {
@@ -195,8 +196,8 @@ public class MainActivity extends AppCompatActivity {
                     Identity.getSignInClient(MainActivity.this)
                             .getPhoneNumberHintIntent(request)
                             .addOnSuccessListener(pendingIntent -> {
-                                ActivityResultContracts.IntentSenderRequest isr =
-                                        new ActivityResultContracts.IntentSenderRequest.Builder(
+                                IntentSenderRequest isr =
+                                        new IntentSenderRequest.Builder(
                                                 pendingIntent.getIntentSender()).build();
                                 phoneHintLauncher.launch(isr);
                             })
