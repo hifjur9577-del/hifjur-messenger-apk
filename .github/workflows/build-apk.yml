@@ -1,0 +1,66 @@
+# Hifjur Messenger — APK only (no website).
+# Push to GitHub (main branch) and Actions builds a debug APK.
+# Signed with the COMMITTED android/debug.keystore (standard public
+# debug key) so the SHA-1 fingerprint stays stable — Firebase needs
+# that SHA-1 for native Google Sign-In. No secrets: the debug keystore
+# password is the public "android"; no release signing here.
+name: Build debug APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android platform + build-tools 34
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: |
+          cd android
+          gradle assembleDebug --no-daemon
+
+      - name: Verify committed debug keystore SHA-1
+        run: |
+          keytool -list -v -keystore android/debug.keystore -alias androiddebugkey -storepass android | grep -i "SHA1"
+          echo "Expected SHA-1 (see README.md): 5F:D1:48:14:20:EE:B0:8F:50:43:15:41:B9:83:B4:8A:04:D8:70:1E"
+
+      - name: Verify APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          ls -la "$APK"
+          sha256sum "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -5
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK"
+          unzip -t "$APK" | tail -2
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hifjur-Messenger-v1.0.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

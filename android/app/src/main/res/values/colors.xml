@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wa_dark_green">#075E54</color>
+    <color name="wa_green">#128C7E</color>
+    <color name="wa_light_green">#25D366</color>
+    <color name="wa_teal">#008069</color>
+    <color name="wa_chat_bg">#ECE5DD</color>
+    <color name="wa_outgoing">#DCF8C6</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

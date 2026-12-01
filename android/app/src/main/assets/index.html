@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hifjur Messenger</title>
+<meta name="theme-color" content="#075E54">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<!-- Loading gate (fixed22 lesson): NEVER show the login screen while
+     Firebase is still initialising. This view stays until the first
+     onAuthStateChanged fires, then app.js hides it. -->
+<div id="loadingView">
+  <div class="auth-card" style="text-align:center">
+    <div class="logo">💬 Hifjur Messenger</div>
+    <p class="tagline">Loading... / লোড হচ্ছে...</p>
+  </div>
+</div>
+
+<!-- Auth view -->
+<div id="authView" style="display:none">
+  <div class="auth-card">
+    <div class="logo">💬 Hifjur Messenger</div>
+    <p class="tagline" data-i18n="tagline">Chat with your people — free, fast, simple.</p>
+    <div id="firebaseSetupMsg" class="setup-msg" style="display:none" data-i18n="setupMsg">This app is not connected to Firebase yet. The deploy step fills in the real Firebase config.</div>
+    <input id="authName" type="text" placeholder="Your name" data-i18n-ph="yourName" autocomplete="name">
+    <input id="authEmail" type="email" placeholder="Email" data-i18n-ph="email" autocomplete="email">
+    <input id="authPass" type="password" placeholder="Password" data-i18n-ph="password" autocomplete="current-password">
+    <button id="loginBtn" class="btn-primary" data-i18n="login">Log in</button>
+    <button id="signupBtn" class="btn-secondary" data-i18n="signup">Create account</button>
+    <button id="googleBtn" class="btn-google">G Google diye Login</button>
+    <button id="forgotBtn" class="btn-link" data-i18n="forgot">Forgot password?</button>
+    <p id="authErr" class="auth-err"></p>
+  </div>
+</div>
+
+<!-- Main view -->
+<div id="mainView" style="display:none">
+  <header id="appHeader">
+    <div class="header-row">
+      <div class="app-title">Hifjur Messenger</div>
+      <div class="header-icons">
+        <button id="searchToggleBtn" class="icon-btn" title="Search">🔍</button>
+        <button id="menuBtn" class="icon-btn" title="Menu">⋮</button>
+      </div>
+    </div>
+    <div id="searchBar" style="display:none">
+      <input id="searchInput" type="search" placeholder="Search chats..." data-i18n-ph="searchChats">
+    </div>
+    <nav id="tabBar">
+      <button class="tab active" data-tab="chats" data-i18n="tabChats">Chats</button>
+      <button class="tab" data-tab="status" data-i18n="tabStatus">Status</button>
+      <button class="tab" data-tab="calls" data-i18n="tabCalls">Calls</button>
+    </nav>
+  </header>
+
+  <main id="tabContent">
+    <section id="chatsView" class="tab-view">
+      <div id="chatList"></div>
+      <div id="chatListEmpty" class="empty" style="display:none" data-i18n="noChats">No chats yet — tap + to start one.</div>
+    </section>
+
+    <section id="statusView" class="tab-view" style="display:none">
+      <div id="myStatusRow" class="status-row">
+        <div class="avatar my-avatar" id="myStatusAvatar">+</div>
+        <div class="status-text">
+          <div class="status-name" data-i18n="myStatus">My status</div>
+          <div class="status-sub" data-i18n="tapToAddStatus">Tap to add a status update</div>
+        </div>
+      </div>
+      <div class="status-section" data-i18n="recentUpdates">Recent updates</div>
+      <div id="statusList"></div>
+      <div id="statusEmpty" class="empty" style="display:none" data-i18n="noStatus">No status updates in the last 24 hours.</div>
+    </section>
+
+    <section id="callsView" class="tab-view" style="display:none">
+      <div id="callList"></div>
+      <div id="callListEmpty" class="empty" data-i18n="noCalls">No calls yet. Voice &amp; video calls arrive in the next update.</div>
+    </section>
+  </main>
+
+  <button id="newChatFab" title="New chat">💬</button>
+</div>
+
+<!-- Chat screen -->
+<div id="chatView" style="display:none">
+  <header id="chatHeader">
+    <button id="chatBackBtn" class="icon-btn">←</button>
+    <div class="avatar" id="chatAvatar">?</div>
+    <div class="chat-head-text">
+      <div id="chatName">—</div>
+      <div id="chatPresence">—</div>
+    </div>
+    <div class="header-icons">
+      <button id="chatInfoBtn" class="icon-btn" title="Chat info">ℹ️</button>
+    </div>
+  </header>
+  <div id="msgList"></div>
+  <div id="typingRow" class="typing-row" style="display:none"></div>
+  <div id="voiceRecBar" class="voice-bar" style="display:none">
+    <span class="rec-dot">●</span><span id="voiceRecTime">0:00</span>
+    <span class="voice-hint" data-i18n="recording">Recording…</span>
+    <button id="voiceStopBtn" class="btn-small" data-i18n="stop">Stop</button>
+    <button id="voiceCancelBtn" class="btn-small" data-i18n="cancel">Cancel</button>
+  </div>
+  <div id="voicePreviewBar" class="voice-bar" style="display:none">
+    <audio id="voicePreviewAudio" controls></audio>
+    <button id="voiceSendBtn" class="btn-small" data-i18n="send">Send</button>
+    <button id="voiceDeleteBtn" class="btn-small" data-i18n="delete">Delete</button>
+  </div>
+  <div id="emojiPanel" class="emoji-panel" style="display:none"></div>
+  <div id="composer">
+    <button id="emojiBtn" class="icon-btn" title="Emoji">😊</button>
+    <input id="msgInput" type="text" placeholder="Message" data-i18n-ph="message" autocomplete="off">
+    <button id="attachBtn" class="icon-btn" title="Photo / video">📎</button>
+    <button id="voiceMsgBtn" class="icon-btn" title="Voice message">🎤</button>
+    <button id="sendBtn" class="icon-btn send-btn" title="Send" style="display:none">➤</button>
+  </div>
+  <div id="attachSheet" class="menu-sheet" style="display:none">
+    <button id="attachPhotoBtn" data-i18n="attachPhoto">📷 Photo</button>
+    <button id="attachVideoBtn" data-i18n="attachVideo">🎥 Video</button>
+  </div>
+  <input id="photoMsgInput" type="file" accept="image/*" style="display:none">
+  <input id="videoMsgInput" type="file" accept="video/*" style="display:none">
+</div>
+
+<!-- New chat / contacts -->
+<div id="newChatView" style="display:none">
+  <header class="sub-header">
+    <button id="newChatBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="newChat">New chat</div>
+  </header>
+  <div class="new-chat-actions">
+    <button id="newGroupBtn" class="btn-secondary" data-i18n="newGroup">👥 New group</button>
+  </div>
+  <div id="groupNameRow" style="display:none">
+    <input id="groupNameInput" type="text" placeholder="Group name" data-i18n-ph="groupName">
+    <button id="createGroupBtn" class="btn-primary" data-i18n="createGroup">Create group</button>
+  </div>
+  <div id="groupHint" class="hint" style="display:none" data-i18n="groupHint">Tap contacts to add them to the group, then name it.</div>
+  <div id="contactList"></div>
+</div>
+
+<!-- Profile -->
+<div id="profileView" style="display:none">
+  <header class="sub-header">
+    <button id="profileBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="profile">Profile</div>
+  </header>
+  <div class="profile-body">
+    <div class="avatar big-avatar" id="profileAvatar">?</div>
+    <button id="profilePhotoBtn" class="btn-secondary" data-i18n="changePhoto">Change photo</button>
+    <input id="profilePhotoInput" type="file" accept="image/*" style="display:none">
+    <label data-i18n="yourName2">Name</label>
+    <input id="profileName" type="text">
+    <label data-i18n="about">About</label>
+    <input id="profileAbout" type="text" placeholder="Hey there! I am using Hifjur Messenger." data-i18n-ph="aboutPh">
+    <button id="profileSaveBtn" class="btn-primary" data-i18n="save">Save</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settingsView" style="display:none">
+  <header class="sub-header">
+    <button id="settingsBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="settings">Settings</div>
+  </header>
+  <div class="settings-body">
+    <div class="setting-row">
+      <span data-i18n="language">Language</span>
+      <select id="langSelect">
+        <option value="en">English</option>
+        <option value="bn">বাংলা</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span data-i18n="profileRow">Profile</span>
+      <button id="openProfileBtn" class="btn-small" data-i18n="open">Open</button>
+    </div>
+    <div class="setting-row">
+      <span data-i18n="version">Version</span>
+      <span class="muted">Hifjur Messenger (v1)</span>
+    </div>
+    <button id="logoutBtn" class="btn-secondary" data-i18n="logout">Log out</button>
+  </div>
+</div>
+
+<!-- Status viewer -->
+<div id="statusViewer" style="display:none">
+  <div class="status-viewer-inner">
+    <div class="status-viewer-head">
+      <div class="avatar" id="statusViewerAvatar">?</div>
+      <div>
+        <div id="statusViewerName">—</div>
+        <div id="statusViewerTime" class="muted">—</div>
+      </div>
+      <button id="statusViewerClose" class="icon-btn">✕</button>
+    </div>
+    <div id="statusViewerBody"></div>
+  </div>
+</div>
+
+<!-- Status composer -->
+<div id="statusComposer" style="display:none">
+  <header class="sub-header">
+    <button id="statusComposerBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="addStatus">Add status</div>
+  </header>
+  <div class="profile-body">
+    <input id="statusTextInput" type="text" placeholder="Write a status..." data-i18n-ph="statusPh">
+    <button id="statusPhotoBtn" class="btn-secondary" data-i18n="addPhotoStatus">📷 Add a photo</button>
+    <input id="statusPhotoInput" type="file" accept="image/*" style="display:none">
+    <button id="statusPostBtn" class="btn-primary" data-i18n="postStatus">Post status</button>
+    <p class="hint" data-i18n="statusHint">Status disappears after 24 hours.</p>
+  </div>
+</div>
+
+<div id="menuSheet" class="menu-sheet" style="display:none">
+  <button id="menuProfile" data-i18n="profile">Profile</button>
+  <button id="menuSettings" data-i18n="settings">Settings</button>
+  <button id="menuLogout" data-i18n="logout">Log out</button>
+</div>
+
+<div id="toast" class="toast" style="display:none"></div>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

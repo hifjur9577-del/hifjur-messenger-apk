@@ -1,0 +1,25 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+android/app/build/
+android/build/
+android/.gradle/
+keystore/
+*.keystore
+# Exception: the committed DEBUG keystore is public by design (standard
+# Android debug key, password "android") and MUST be in the repo — the
+# workflow signs with it and Firebase needs its stable SHA-1.
+!android/debug.keystore
+*.jks

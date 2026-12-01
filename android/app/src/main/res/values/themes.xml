@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.HifjurMessenger" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/wa_dark_green</item>
+        <item name="colorPrimaryDark">@color/wa_dark_green</item>
+        <item name="colorAccent">@color/wa_light_green</item>
+        <item name="android:statusBarColor">@color/wa_dark_green</item>
+        <item name="android:windowBackground">@color/wa_dark_green</item>
+    </style>
+</resources>

@@ -1,0 +1,4 @@
+// Top-level build file — Hifjur Messenger (APK only, no website).
+plugins {
+    id 'com.android.application' version '8.2.2' apply false
+}
