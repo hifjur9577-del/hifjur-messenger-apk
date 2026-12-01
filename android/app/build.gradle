@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+configurations.all {
+    resolutionStrategy {
+        // Align Kotlin stdlib jdk7/jdk8 with stdlib 1.8.22 (activity 1.8.0): the 1.6.21 jdk jars duplicate classes now in stdlib.
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
+}
 android {
     namespace 'live.hifjur.messenger'
     compileSdk 34
