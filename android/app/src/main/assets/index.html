@@ -5,17 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Hifjur Messenger</title>
 <meta name="theme-color" content="#075E54">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
 <!-- Loading gate (fixed22 lesson): NEVER show the login screen while
      Firebase is still initialising. This view stays until the first
-     onAuthStateChanged fires, then app.js hides it. -->
+     onAuthStateChanged fires, then app.js hides it.
+     v1.1: if the gate still hasn't cleared after 20s (no internet, or
+     the bundled Firebase module failed to start), the watchdog script
+     below shows #loadingStuckMsg instead of hanging silently. -->
 <div id="loadingView">
   <div class="auth-card" style="text-align:center">
     <div class="logo">💬 Hifjur Messenger</div>
     <p class="tagline">Loading... / লোড হচ্ছে...</p>
+    <div id="loadingStuckMsg" style="display:none; margin-top:14px">
+      <p class="tagline">Internet / Firebase load hocche na — net check kore Retry tap koro.<br>Loading is stuck — check your internet, then tap Retry.</p>
+      <button class="btn-primary" onclick="location.reload()">↻ Retry / আবার চেষ্টা করো</button>
+    </div>
   </div>
 </div>
 
@@ -181,7 +188,7 @@
     </div>
     <div class="setting-row">
       <span data-i18n="version">Version</span>
-      <span class="muted">Hifjur Messenger (v1)</span>
+      <span class="muted">Hifjur Messenger (v1.1)</span>
     </div>
     <button id="logoutBtn" class="btn-secondary" data-i18n="logout">Log out</button>
   </div>
@@ -225,6 +232,29 @@
 
 <div id="toast" class="toast" style="display:none"></div>
 
-<script type="module" src="app.js?v=1"></script>
+<!-- Loading watchdog (v1.1, classic script — runs BEFORE the app
+     module, so it can report a module-load failure app.js itself
+     could never report). If the first onAuthStateChanged hasn't
+     hidden the loading view within 20s, show the stuck message.
+     A failed module/script load shows it immediately. -->
+<script>
+window.__hmShowLoadingStuck = function () {
+  var msg = document.getElementById('loadingStuckMsg');
+  if (msg) msg.style.display = 'block';
+};
+window.addEventListener('error', function (e) {
+  var src = '';
+  if (e && e.target && e.target.src) src = String(e.target.src);
+  else if (e && e.filename) src = String(e.filename);
+  if (src.indexOf('app.js') !== -1 || src.indexOf('firebase') !== -1) {
+    window.__hmShowLoadingStuck();
+  }
+}, true);
+window.__hmLoadingWatchdog = setTimeout(function () {
+  var lv = document.getElementById('loadingView');
+  if (lv && lv.style.display !== 'none') window.__hmShowLoadingStuck();
+}, 20000);
+</script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

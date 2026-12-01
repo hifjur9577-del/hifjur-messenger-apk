@@ -1,22 +1,27 @@
-// Hifjur Messenger (v1) — APK only. No website, no hosting.
+// Hifjur Messenger (v1.1) — APK only. No website, no hosting.
 // The chat app is bundled inside the APK (file:///android_asset/) and
 // talks to Firebase (Auth + Firestore) and Cloudinary over the network.
 // Firebase project "hifjur-messenger" — the real web config is filled
 // in below (see README.md). If the config is ever removed, the app
 // shows a setup message and refuses auth until real config is in place.
+// v1.1: the Firebase JS SDK 10.12.2 is VENDORED locally under
+// assets/firebase/ — no CDN import. v1.0 loaded it from the Google CDN and
+// the app hung on "Loading..." forever when that CDN could not load
+// on the user's phone. Local files load with the APK, so the loading
+// gate can no longer stall on a CDN fetch.
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeApp } from "./firebase/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, onAuthStateChanged, GoogleAuthProvider, signInWithCredential,
   sendPasswordResetEmail,
   setPersistence, browserLocalPersistence
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+} from "./firebase/firebase-auth.js";
 import {
   getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc,
   updateDoc, deleteDoc, query, orderBy, limit, onSnapshot, where,
   arrayUnion, documentId
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+} from "./firebase/firebase-firestore.js";
 
 // ---- Firebase config -------------------------------------------------
 // Real web config of the Firebase project "hifjur-messenger"

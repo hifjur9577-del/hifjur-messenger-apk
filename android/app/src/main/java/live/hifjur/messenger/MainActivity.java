@@ -170,9 +170,9 @@ public class MainActivity extends AppCompatActivity {
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        // The bundled app loads the Firebase JS SDK from the Google CDN
-        // (gstatic.com) — local file pages need mixed-content allowed so
-        // those https scripts can load from a file:// page.
+        // The bundled app (v1.1) loads the Firebase JS SDK from LOCAL
+        // files inside the APK (assets/firebase/) — no CDN. Mixed
+        // content stays allowed for Cloudinary uploads over https.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
