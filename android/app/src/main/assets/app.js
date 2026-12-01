@@ -1,28 +1,23 @@
-// Hifjur Messenger (v1.1) — APK only. No website, no hosting.
+// Hifjur Messenger (v1.2) — APK only. No website, no hosting.
 // The chat app is bundled inside the APK (file:///android_asset/) and
 // talks to Firebase (Auth + Firestore) and Cloudinary over the network.
 // Firebase project "hifjur-messenger" — the real web config is filled
 // in below (see README.md). If the config is ever removed, the app
 // shows a setup message and refuses auth until real config is in place.
-// v1.1: the Firebase JS SDK 10.12.2 is VENDORED locally under
-// assets/firebase/ — no CDN import. v1.0 loaded it from the Google CDN and
-// the app hung on "Loading..." forever when that CDN could not load
-// on the user's phone. Local files load with the APK, so the loading
-// gate can no longer stall on a CDN fetch.
+// v1.2: the Firebase JS SDK 10.12.2 is VENDORED locally under
+// assets/firebase/ as COMPAT (UMD) builds, loaded by index.html with
+// classic <script> tags — no ES modules, no CDN import. v1.0 loaded
+// the SDK from the Google CDN and the app hung on "Loading..." forever
+// when that CDN could not load on the user's phone. v1.1 vendored the
+// ES-module builds locally, but the app still never reached the login
+// screen on the user's Vivo (module loading from file:// is suspect on
+// its WebView), so v1.2 switches to the compat builds: the global
+// `firebase` namespace, plain scripts, nothing for a module loader to
+// stall on. Local files load with the APK, so the loading gate can no
+// longer stall on a CDN fetch.
 
-import { initializeApp } from "./firebase/firebase-app.js";
-import {
-  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, GoogleAuthProvider, signInWithCredential,
-  sendPasswordResetEmail,
-  setPersistence, browserLocalPersistence
-} from "./firebase/firebase-auth.js";
-import {
-  getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc,
-  updateDoc, deleteDoc, query, orderBy, limit, onSnapshot, where,
-  arrayUnion, documentId
-} from "./firebase/firebase-firestore.js";
-
+// No imports: the compat builds (index.html, classic <script> tags)
+// define the global `firebase` namespace used below.
 // ---- Firebase config -------------------------------------------------
 // Real web config of the Firebase project "hifjur-messenger"
 // (Firebase console → Project settings → Your apps → Web app).
@@ -40,10 +35,10 @@ function firebaseConfigured() {
     && firebaseConfig.appId !== "FIREBASE_APP_ID_PLACEHOLDER";
 }
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {});
-const db = getFirestore(app);
+const app = firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+const db = firebase.firestore();
 
 // ---- Cloudinary (free, unsigned upload — proven in Hifjur Live Chat) --
 const CLOUDINARY_CLOUD_NAME = "roizfy1e";
@@ -612,7 +607,7 @@ function switchTab(tab) {
 // ---- Auth + loading gate -------------------------------------------------
 // The loading view stays until the FIRST onAuthStateChanged fires —
 // never show the login screen while Firebase is still initialising.
-onAuthStateChanged(auth, async (user) => {
+auth.onAuthStateChanged(async (user) => {
   currentUser = user;
   if (!authReady) {
     authReady = true;
@@ -640,9 +635,9 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 async function ensureUserDoc(user) {
-  const ref = doc(db, "wa_users", user.uid);
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
+  const ref = db.doc("wa_users/" + user.uid);
+  const snap = await ref.get();
+  if (snap.exists) {
     userDoc = snap.data();
     return;
   }
@@ -653,12 +648,12 @@ async function ensureUserDoc(user) {
     about: "Hey there! I am using Hifjur Messenger.",
     online: true, lastSeen: Date.now(), createdAt: Date.now()
   };
-  await setDoc(ref, userDoc);
+  await ref.set(userDoc);
 }
 async function setOnline(on) {
   if (!currentUser) return;
   try {
-    await updateDoc(doc(db, "wa_users", currentUser.uid), {
+    await db.doc("wa_users/" + currentUser.uid).update({
       online: on, lastSeen: Date.now()
     });
   } catch (e) { /* best effort — presence must never break chat */ }
@@ -671,13 +666,13 @@ document.addEventListener("visibilitychange", () => {
 $("loginBtn").onclick = async () => {
   if (!firebaseConfigured()) { toast(t("setupMsg")); return; }
   try {
-    await signInWithEmailAndPassword(auth, $("authEmail").value.trim(), $("authPass").value);
+    await auth.signInWithEmailAndPassword($("authEmail").value.trim(), $("authPass").value);
   } catch (e) { $("authErr").textContent = e.message || String(e); }
 };
 $("signupBtn").onclick = async () => {
   if (!firebaseConfigured()) { toast(t("setupMsg")); return; }
   try {
-    await createUserWithEmailAndPassword(auth, $("authEmail").value.trim(), $("authPass").value);
+    await auth.createUserWithEmailAndPassword($("authEmail").value.trim(), $("authPass").value);
   } catch (e) { $("authErr").textContent = e.message || String(e); }
 };
 // ---- Google login: NATIVE, inside the app only --------------------------
@@ -690,7 +685,7 @@ $("signupBtn").onclick = async () => {
 window.__hmGoogleToken = async (idToken) => {
   if (!idToken) { $("authErr").textContent = t("googleFailed"); return; }
   try {
-    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));
   } catch (e) { $("authErr").textContent = (e && e.message) || String(e); }
 };
 window.__hmGoogleError = (reason) => {
@@ -709,13 +704,13 @@ $("forgotBtn").onclick = async () => {
   const email = $("authEmail").value.trim();
   if (!email) { toast(t("email")); return; }
   try {
-    await sendPasswordResetEmail(auth, email);
+    await auth.sendPasswordResetEmail(email);
     toast(t("resetSent"));
   } catch (e) { $("authErr").textContent = e.message || String(e); }
 };
 async function doLogout() {
   try { await setOnline(false); } catch (e) {}
-  await signOut(auth);
+  await auth.signOut();
 }
 $("logoutBtn").onclick = doLogout;
 $("menuLogout").onclick = doLogout;
@@ -723,9 +718,9 @@ $("menuLogout").onclick = doLogout;
 // ---- Firestore subscriptions ---------------------------------------------
 function subscribeChats() {
   if (chatsUnsub) chatsUnsub();
-  const q = query(collection(db, "wa_chats"),
-    where("members", "array-contains", currentUser.uid));
-  chatsUnsub = onSnapshot(q, (snap) => {
+  const q = db.collection("wa_chats")
+    .where("members", "array-contains", currentUser.uid);
+  chatsUnsub = q.onSnapshot((snap) => {
     chatsCache = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     renderChatList();
     if (chatContext) renderMessages();
@@ -733,15 +728,15 @@ function subscribeChats() {
 }
 function subscribeStatus() {
   if (statusUnsub) statusUnsub();
-  const q = query(collection(db, "wa_status"), orderBy("createdAt", "desc"), limit(50));
-  statusUnsub = onSnapshot(q, (snap) => {
+  const q = db.collection("wa_status").orderBy("createdAt", "desc").limit(50);
+  statusUnsub = q.onSnapshot((snap) => {
     statusCache = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     renderStatus();
   }, () => {});
 }
 async function loadUsersCache() {
   try {
-    const snap = await getDocs(collection(db, "wa_users"));
+    const snap = await db.collection("wa_users").get();
     snap.docs.forEach((d) => { usersCache[d.id] = Object.assign({ uid: d.id }, d.data()); });
   } catch (e) { /* contacts load lazily on demand */ }
 }
@@ -756,7 +751,7 @@ async function openOrCreateDM(peerUid) {
   if (existing) { openChat(existing.id); return; }
   const data = buildChatDoc([me, peerUid], false, null, me);
   if (!data) return;
-  const ref = await addDoc(collection(db, "wa_chats"), data);
+  const ref = await db.collection("wa_chats").add(data);
   // Optimistic: the snapshot may not have arrived yet — put the new
   // chat in the cache now so openChat can find it immediately.
   chatsCache.push(Object.assign({ id: ref.id }, data));
@@ -769,7 +764,7 @@ async function createGroup() {
   const members = [currentUser.uid].concat(Array.from(groupPick));
   const data = buildChatDoc(members, true, name, currentUser.uid);
   if (!data) return;
-  const ref = await addDoc(collection(db, "wa_chats"), data);
+  const ref = await db.collection("wa_chats").add(data);
   chatsCache.push(Object.assign({ id: ref.id }, data));
   groupMode = false; groupPick = new Set();
   $("groupNameRow").style.display = "none";
@@ -804,9 +799,9 @@ function subscribeMessages(chatId) {
   if (messagesUnsub) messagesUnsub();
   // No orderBy here on purpose: where(chatId ==) + orderBy(createdAt)
   // would need a Firestore composite index. Sort client-side instead.
-  const q = query(collection(db, "wa_messages"),
-    where("chatId", "==", chatId), limit(200));
-  messagesUnsub = onSnapshot(q, (snap) => {
+  const q = db.collection("wa_messages")
+    .where("chatId", "==", chatId).limit(200);
+  messagesUnsub = q.onSnapshot((snap) => {
     messagesCache = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     renderMessages();
@@ -820,7 +815,7 @@ async function markDelivered(chatId) {
   for (const m of messagesCache) {
     if (m.senderId !== me && (m.deliveredTo || []).indexOf(me) === -1) {
       try {
-        await updateDoc(doc(db, "wa_messages", m.id), { deliveredTo: arrayUnion(me) });
+        await db.doc("wa_messages/" + m.id).update({ deliveredTo: firebase.firestore.FieldValue.arrayUnion(me) });
       } catch (e) {}
     }
   }
@@ -831,7 +826,7 @@ async function markChatRead(chatId) {
   for (const m of messagesCache) {
     if (m.senderId !== me && (m.readBy || []).indexOf(me) === -1) {
       try {
-        await updateDoc(doc(db, "wa_messages", m.id), { readBy: arrayUnion(me) });
+        await db.doc("wa_messages/" + m.id).update({ readBy: firebase.firestore.FieldValue.arrayUnion(me) });
       } catch (e) {}
     }
   }
@@ -840,7 +835,7 @@ async function markChatRead(chatId) {
     const chat = chatsCache.filter((c) => c.id === chatId)[0];
     const unread = Object.assign({}, chat ? chat.unread : {});
     unread[me] = 0;
-    await updateDoc(doc(db, "wa_chats", chatId), { unread: unread });
+    await db.doc("wa_chats/" + chatId).update({ unread: unread });
   } catch (e) {}
 }
 
@@ -850,7 +845,7 @@ async function sendMessage(fields) {
   if (!chat || !currentUser) { toast(t("openChatFirst")); return null; }
   const data = buildMessageDoc(chat.id, currentUser.uid,
     (userDoc && userDoc.name) || "", fields);
-  const ref = await addDoc(collection(db, "wa_messages"), data);
+  const ref = await db.collection("wa_messages").add(data);
   const preview = data.type === "text" ? data.text
     : data.type === "voice" ? "🎤 " + fmtVoiceTime(data.duration || 0)
     : data.type === "image" ? "📷 Photo"
@@ -861,7 +856,7 @@ async function sendMessage(fields) {
     else unread[u] = chat.unread && chat.unread[u] || 0;
   });
   try {
-    await updateDoc(doc(db, "wa_chats", chat.id), {
+    await db.doc("wa_chats/" + chat.id).update({
       lastMessage: preview, lastMessageAt: data.createdAt,
       lastMessageSenderId: currentUser.uid, unread: unread,
       lastReadBy: [currentUser.uid], lastDeliveredTo: [currentUser.uid]
@@ -896,7 +891,7 @@ async function sendTyping() {
   if (now - typingSentAt < 3000) return;
   typingSentAt = now;
   try {
-    await updateDoc(doc(db, "wa_chats", chat.id), {
+    await db.doc("wa_chats/" + chat.id).update({
       typingUid: currentUser.uid, typingAt: now
     });
   } catch (e) {}
@@ -1100,7 +1095,7 @@ $("profilePhotoInput").onchange = async () => {
   if (file.size > 10 * 1024 * 1024) { toast(t("photoTooBig")); return; }
   const url = await uploadToCloudinary(file, "image");
   if (url && currentUser) {
-    await updateDoc(doc(db, "wa_users", currentUser.uid), { photo: url });
+    await db.doc("wa_users/" + currentUser.uid).update({ photo: url });
     userDoc.photo = url;
     $("profileAvatar").innerHTML = '<img src="' + esc(url) + '" alt="">';
   }
@@ -1110,7 +1105,7 @@ $("profileSaveBtn").onclick = async () => {
   const name = $("profileName").value.trim();
   const about = $("profileAbout").value.trim();
   if (!name) return;
-  await updateDoc(doc(db, "wa_users", currentUser.uid), { name: name, about: about });
+  await db.doc("wa_users/" + currentUser.uid).update({ name: name, about: about });
   userDoc.name = name; userDoc.about = about;
   toast(t("profileSaved"));
   showView("mainView");
@@ -1142,7 +1137,7 @@ $("statusPostBtn").onclick = async () => {
   if (!text && !mediaUrl) return;
   const data = buildStatusDoc(currentUser.uid, userDoc.name, userDoc.photo,
     { text: text, mediaUrl: mediaUrl });
-  await addDoc(collection(db, "wa_status"), data);
+  await db.collection("wa_status").add(data);
   $("statusTextInput").value = "";
   $("statusPhotoInput").value = "";
   toast(t("statusPosted"));

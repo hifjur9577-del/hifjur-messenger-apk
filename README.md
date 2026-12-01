@@ -1,4 +1,4 @@
-# Hifjur Messenger (v1.1) — APK only
+# Hifjur Messenger (v1.2) — APK only
 
 A WhatsApp-style messenger as an **Android app only. There is no website
 and no Firebase Hosting** — the chat UI (HTML/JS/CSS) is bundled inside
@@ -56,11 +56,12 @@ hifjur-messenger/
 │           │                        (window.AndroidGoogleSignIn)
 │           ├── assets/         the chat app itself (local files only)
 │           │   ├── index.html  all screens, relative paths only
-│           │   ├── app.js      Firebase + chat logic (v1.1)
-│           │   ├── firebase/   Firebase JS SDK 10.12.2, vendored
-│           │   │               locally (no CDN — v1.0 hung on
+│           │   ├── app.js      Firebase + chat logic (v1.2)
+│           │   ├── firebase/   Firebase JS SDK 10.12.2 COMPAT builds,
+│           │   │               vendored locally (no CDN — v1.0 hung on
 │           │   │               "Loading..." when the Google CDN
-│           │   │               could not load on the phone)
+│           │   │               could not load on the phone; v1.2 uses
+│           │   │               classic scripts, no ES modules)
 │           │   └── style.css   WhatsApp theme
 │           └── res/            layout, green theme, launcher icons
 └── .github/workflows/build-apk.yml   GitHub Actions: builds a DEBUG APK
@@ -78,7 +79,7 @@ app; nothing was copied from that repo.
 2. GitHub Actions runs `.github/workflows/build-apk.yml`: JDK 17,
    Android SDK 34, Gradle 8.7, `gradle assembleDebug`.
 3. Download the APK from the workflow run's artifact
-   (`Hifjur-Messenger-v1.1.apk`, debug build — signed with the
+   (`Hifjur-Messenger-v1.2.apk`, debug build — signed with the
    committed debug keystore; the workflow prints the keystore SHA-1
    so a mismatch is visible immediately).
 4. Install the APK on the phone. It needs internet (Firebase +

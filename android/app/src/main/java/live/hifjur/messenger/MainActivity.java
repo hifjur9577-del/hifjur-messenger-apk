@@ -50,6 +50,10 @@ import com.google.android.gms.tasks.Task;
  *    this activity shows the native Google account picker and hands the
  *    ID token back into the WebView (window.__hmGoogleToken), where the
  *    page signs in to Firebase with it.
+ * 4) Local scripts — the bundled chat page is file:// and loads the
+ *    vendored Firebase compat scripts from the same file:// origin;
+ *    setAllowFileAccessFromFileURLs + setAllowUniversalAccessFromFileURLs
+ *    are enabled so no WebView refuses them.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -170,9 +174,17 @@ public class MainActivity extends AppCompatActivity {
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        // The bundled app (v1.1) loads the Firebase JS SDK from LOCAL
-        // files inside the APK (assets/firebase/) — no CDN. Mixed
-        // content stays allowed for Cloudinary uploads over https.
+        // file:// page loading LOCAL scripts (the vendored Firebase
+        // compat builds): file access from file URLs must be allowed
+        // explicitly, or the WebView can refuse the local scripts on
+        // some devices. Universal access is the broader switch — both
+        // are set so the bundled app loads on every WebView.
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        // The bundled app (v1.2) loads the Firebase JS SDK from LOCAL
+        // files inside the APK (assets/firebase/, COMPAT builds as
+        // classic scripts) — no CDN. Mixed content stays allowed for
+        // Cloudinary uploads over https.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
