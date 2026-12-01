@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Hifjur Messenger</title>
 <meta name="theme-color" content="#075E54">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -17,7 +17,7 @@
      below shows #loadingStuckMsg instead of hanging silently. -->
 <div id="loadingView">
   <div class="auth-card" style="text-align:center">
-    <div class="logo">💬 Hifjur Messenger</div>
+    <div class="logo"><img src="app-logo.png" class="app-logo-img" alt="Hifjur Messenger logo"> Hifjur Messenger</div>
     <p class="tagline">Loading... / লোড হচ্ছে...</p>
     <div id="loadingStuckMsg" style="display:none; margin-top:14px">
       <p class="tagline">Internet / Firebase load hocche na — net check kore Retry tap koro.<br>Loading is stuck — check your internet, then tap Retry.</p>
@@ -26,19 +26,57 @@
   </div>
 </div>
 
-<!-- Auth view -->
+<!-- Auth view: Email / Phone / Google. Phone login uses the
+     phone's own SIM number (no SMS, no code — see app.js): the
+     native bridge reads the number from the SIM, and the account
+     is a phone number + password. -->
 <div id="authView" style="display:none">
   <div class="auth-card">
-    <div class="logo">💬 Hifjur Messenger</div>
+    <div class="logo"><img src="app-logo.png" class="app-logo-img" alt="Hifjur Messenger logo"> Hifjur Messenger</div>
     <p class="tagline" data-i18n="tagline">Chat with your people — free, fast, simple.</p>
     <div id="firebaseSetupMsg" class="setup-msg" style="display:none" data-i18n="setupMsg">This app is not connected to Firebase yet. The deploy step fills in the real Firebase config.</div>
-    <input id="authName" type="text" placeholder="Your name" data-i18n-ph="yourName" autocomplete="name">
-    <input id="authEmail" type="email" placeholder="Email" data-i18n-ph="email" autocomplete="email">
-    <input id="authPass" type="password" placeholder="Password" data-i18n-ph="password" autocomplete="current-password">
-    <button id="loginBtn" class="btn-primary" data-i18n="login">Log in</button>
-    <button id="signupBtn" class="btn-secondary" data-i18n="signup">Create account</button>
-    <button id="googleBtn" class="btn-google">G Google diye Login</button>
-    <button id="forgotBtn" class="btn-link" data-i18n="forgot">Forgot password?</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-auth-tab="email" data-i18n="authEmailTab">Email</button>
+      <button class="auth-tab" data-auth-tab="phone" data-i18n="authPhoneTab">Phone</button>
+      <button class="auth-tab" data-auth-tab="google" data-i18n="authGoogleTab">Google</button>
+    </div>
+    <div id="authEmailPanel">
+      <input id="authName" type="text" placeholder="Your name" data-i18n-ph="yourName" autocomplete="name">
+      <input id="authEmail" type="email" placeholder="Email" data-i18n-ph="email" autocomplete="email">
+      <input id="authPass" type="password" placeholder="Password" data-i18n-ph="password" autocomplete="current-password">
+      <button id="loginBtn" class="btn-primary" data-i18n="login">Log in</button>
+      <button id="signupBtn" class="btn-secondary" data-i18n="signup">Create account</button>
+      <button id="forgotBtn" class="btn-link" data-i18n="forgot">Forgot password?</button>
+    </div>
+    <div id="authPhonePanel" style="display:none">
+      <div class="phone-row">
+        <select id="phoneCc" aria-label="Country code">
+          <option value="+91" selected>🇮🇳 +91</option>
+          <option value="+880">🇧🇩 +880</option>
+          <option value="+92">🇵🇰 +92</option>
+          <option value="+971">🇦🇪 +971</option>
+          <option value="+966">🇸🇦 +966</option>
+          <option value="+974">🇶🇦 +974</option>
+          <option value="+965">🇰🇼 +965</option>
+          <option value="+968">🇴🇲 +968</option>
+          <option value="+973">🇧🇭 +973</option>
+          <option value="+60">🇲🇾 +60</option>
+          <option value="+65">🇸🇬 +65</option>
+          <option value="+1">🇺🇸 +1</option>
+          <option value="+44">🇬🇧 +44</option>
+        </select>
+        <input id="phoneNumber" type="tel" placeholder="Mobile number" data-i18n-ph="phoneNumber" autocomplete="tel">
+      </div>
+      <button id="phoneHintBtn" class="btn-secondary" data-i18n="useSimNumber">📱 Use my SIM number</button>
+      <input id="phonePass" type="password" placeholder="Password" data-i18n-ph="password" autocomplete="current-password">
+      <button id="phoneLoginBtn" class="btn-primary" data-i18n="login">Log in</button>
+      <button id="phoneSignupBtn" class="btn-secondary" data-i18n="signupPhone">Create account with this number</button>
+      <p class="hint" data-i18n="phoneHintNote">Your number comes from your phone's SIM — no SMS, no code needed.</p>
+      <p id="phoneErr" class="auth-err"></p>
+    </div>
+    <div id="authGooglePanel" style="display:none">
+      <button id="googleBtn" class="btn-google">G Google diye Login</button>
+    </div>
     <p id="authErr" class="auth-err"></p>
   </div>
 </div>
@@ -47,7 +85,7 @@
 <div id="mainView" style="display:none">
   <header id="appHeader">
     <div class="header-row">
-      <div class="app-title">Hifjur Messenger</div>
+      <div class="app-title"><img src="app-logo.png" class="header-logo" alt=""> Hifjur Messenger</div>
       <div class="header-icons">
         <button id="searchToggleBtn" class="icon-btn" title="Search">🔍</button>
         <button id="menuBtn" class="icon-btn" title="Menu">⋮</button>
@@ -101,9 +139,20 @@
       <div id="chatPresence">—</div>
     </div>
     <div class="header-icons">
+      <button id="voiceCallBtn" class="icon-btn" title="Voice call" style="display:none">📞</button>
+      <button id="videoCallBtn" class="icon-btn" title="Video call" style="display:none">📹</button>
+      <button id="chatSearchBtn" class="icon-btn" title="Search in chat">🔍</button>
+      <button id="chatMenuBtn" class="icon-btn" title="Chat menu">⋮</button>
       <button id="chatInfoBtn" class="icon-btn" title="Chat info">ℹ️</button>
     </div>
   </header>
+  <div id="chatSearchBar" style="display:none">
+    <input id="chatSearchInput" type="text" placeholder="Search in chat" data-i18n-ph="searchInChat" autocomplete="off">
+    <span id="chatSearchCount" class="muted"></span>
+    <button id="chatSearchPrev" class="icon-btn" title="Previous">↑</button>
+    <button id="chatSearchNext" class="icon-btn" title="Next">↓</button>
+    <button id="chatSearchClose" class="icon-btn" title="Close">✕</button>
+  </div>
   <div id="msgList"></div>
   <div id="typingRow" class="typing-row" style="display:none"></div>
   <div id="voiceRecBar" class="voice-bar" style="display:none">
@@ -118,8 +167,21 @@
     <button id="voiceDeleteBtn" class="btn-small" data-i18n="delete">Delete</button>
   </div>
   <div id="emojiPanel" class="emoji-panel" style="display:none"></div>
+  <div id="stickerPanel" style="display:none">
+    <div id="stickerTabs" class="sticker-tabs"></div>
+    <div id="stickerGrid" class="sticker-grid"></div>
+  </div>
+  <div id="replyBar" style="display:none">
+    <div class="reply-info">
+      <div id="replyToName" class="reply-name"></div>
+      <div id="replyToText" class="reply-text"></div>
+    </div>
+    <button id="replyCancelBtn" class="icon-btn" title="Cancel reply">✕</button>
+  </div>
+  <div id="mentionList" class="mention-list" style="display:none"></div>
   <div id="composer">
     <button id="emojiBtn" class="icon-btn" title="Emoji">😊</button>
+    <button id="stickerBtn" class="icon-btn" title="Stickers">🎨</button>
     <input id="msgInput" type="text" placeholder="Message" data-i18n-ph="message" autocomplete="off">
     <button id="attachBtn" class="icon-btn" title="Photo / video">📎</button>
     <button id="voiceMsgBtn" class="icon-btn" title="Voice message">🎤</button>
@@ -128,9 +190,213 @@
   <div id="attachSheet" class="menu-sheet" style="display:none">
     <button id="attachPhotoBtn" data-i18n="attachPhoto">📷 Photo</button>
     <button id="attachVideoBtn" data-i18n="attachVideo">🎥 Video</button>
+    <button id="attachAudioBtn" data-i18n="attachAudio">🎵 Audio / Music</button>
+    <button id="attachDocBtn" data-i18n="attachDoc">📄 Document</button>
+    <button id="attachPollBtn" data-i18n="attachPoll">📊 Poll</button>
+    <button id="attachLocationBtn" data-i18n="attachLocation">📍 Location</button>
+    <button id="attachContactBtn" data-i18n="attachContact">👤 Contact</button>
+    <button id="attachViewOncePhotoBtn" data-i18n="attachViewOncePhoto">👁 View-once photo</button>
+    <button id="attachViewOnceVideoBtn" data-i18n="attachViewOnceVideo">👁 View-once video</button>
   </div>
   <input id="photoMsgInput" type="file" accept="image/*" style="display:none">
   <input id="videoMsgInput" type="file" accept="video/*" style="display:none">
+  <input id="audioMsgInput" type="file" accept="audio/*" style="display:none">
+  <input id="docMsgInput" type="file" accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.zip" style="display:none">
+
+  <!-- Message action sheet (long-press a message) -->
+  <div id="msgActionSheet" class="menu-sheet" style="display:none">
+    <div class="react-row" id="msgReactRow">
+      <button class="react-btn" data-emoji="❤️">❤️</button>
+      <button class="react-btn" data-emoji="👍">👍</button>
+      <button class="react-btn" data-emoji="😂">😂</button>
+      <button class="react-btn" data-emoji="😮">😮</button>
+      <button class="react-btn" data-emoji="😢">😢</button>
+      <button class="react-btn" data-emoji="🙏">🙏</button>
+    </div>
+    <button id="msgReplyBtn" data-i18n="reply">↩️ Reply</button>
+    <button id="msgForwardBtn" data-i18n="forward">➡️ Forward</button>
+    <button id="msgStarBtn" data-i18n="star">⭐ Star</button>
+    <button id="msgPinBtn" data-i18n="pin">📌 Pin</button>
+    <button id="msgEditBtn" data-i18n="editMessage">✏️ Edit</button>
+    <button id="msgDeleteAllBtn" data-i18n="deleteForEveryone">🗑 Delete for everyone</button>
+    <button id="msgDeleteMeBtn" data-i18n="deleteForMe">🗑 Delete for me</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+  <!-- Edit message bar -->
+  <div id="editBar" style="display:none">
+    <div class="reply-info">
+      <div class="reply-name" data-i18n="editMessage">✏️ Edit message</div>
+      <input id="editInput" type="text" autocomplete="off">
+    </div>
+    <button id="editSaveBtn" class="btn-small" data-i18n="save">Save</button>
+    <button id="editCancelBtn" class="icon-btn" title="Cancel">✕</button>
+  </div>
+  <!-- Chat menu sheet (⋮ in the chat header) -->
+  <div id="chatMenuSheet" class="menu-sheet" style="display:none">
+    <button id="chatMenuMuteBtn" data-i18n="mute">🔇 Mute</button>
+    <button id="chatMenuPinBtn" data-i18n="pinChat">📌 Pin chat</button>
+    <button id="chatMenuArchiveBtn" data-i18n="archiveChat">📦 Archive chat</button>
+    <button id="chatMenuLockBtn" data-i18n="lockChat">🔒 Lock chat</button>
+    <button id="chatMenuWallpaperBtn" data-i18n="wallpaper">🖼 Wallpaper</button>
+    <button id="chatMenuToneBtn" data-i18n="notifTone">🔔 Notification tone</button>
+    <button id="chatMenuDisappearingBtn" data-i18n="disappearing">⏳ Disappearing messages</button>
+    <button id="chatMenuBlockBtn" data-i18n="block">🚫 Block</button>
+    <button id="chatMenuSearchBtn" data-i18n="searchInChat">🔍 Search in chat</button>
+    <button id="chatMenuExportBtn" data-i18n="exportChat">⬇ Export chat</button>
+    <button id="chatMenuInfoBtn" data-i18n="chatInfo">ℹ️ Chat info</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+  <!-- Chat list long-press sheet -->
+  <div id="chatListSheet" class="menu-sheet" style="display:none">
+    <button id="chatListMuteBtn" data-i18n="mute">🔇 Mute</button>
+    <button id="chatListPinBtn" data-i18n="pinChat">📌 Pin chat</button>
+    <button id="chatListArchiveBtn" data-i18n="archiveChat">📦 Archive chat</button>
+    <button id="chatListLockBtn" data-i18n="lockChat">🔒 Lock chat</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+  <!-- Disappearing messages sheet -->
+  <div id="disappearingSheet" class="menu-sheet" style="display:none">
+    <button data-timer="0" data-i18n="dmOff">Off</button>
+    <button data-timer="86400" data-i18n="dm24h">24 hours</button>
+    <button data-timer="604800" data-i18n="dm7d">7 days</button>
+    <button data-timer="7776000" data-i18n="dm90d">90 days</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+  <!-- Wallpaper picker sheet -->
+  <div id="wallpaperSheet" class="menu-sheet" style="display:none">
+    <button data-wallpaper="default" data-i18n="wallDefault">Default</button>
+    <button data-wallpaper="green" data-i18n="wallGreen">Green</button>
+    <button data-wallpaper="blue" data-i18n="wallBlue">Blue</button>
+    <button data-wallpaper="pink" data-i18n="wallPink">Pink</button>
+    <button data-wallpaper="dark" data-i18n="wallDark">Dark</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+  <!-- Notification tone sheet -->
+  <div id="toneSheet" class="menu-sheet" style="display:none">
+    <button data-tone="default" data-i18n="toneDefault">Default</button>
+    <button data-tone="chime" data-i18n="toneChime">Chime</button>
+    <button data-tone="bell" data-i18n="toneBell">Bell</button>
+    <button data-tone="pop" data-i18n="tonePop">Pop</button>
+    <button class="sheet-close" data-i18n="cancel">✕ Cancel</button>
+  </div>
+</div>
+
+<!-- Forward picker -->
+<div id="forwardView" style="display:none">
+  <header class="sub-header">
+    <button id="forwardBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="forwardTo">Forward to…</div>
+  </header>
+  <div id="forwardList"></div>
+</div>
+
+<!-- Archived chats -->
+<div id="archivedView" style="display:none">
+  <header class="sub-header">
+    <button id="archivedBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="archived">Archived</div>
+  </header>
+  <div id="archivedList"></div>
+</div>
+
+<!-- Starred messages -->
+<div id="starredView" style="display:none">
+  <header class="sub-header">
+    <button id="starredBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="starredMessages">Starred messages</div>
+  </header>
+  <div id="starredList"></div>
+</div>
+
+<!-- Chat info (group admin + pinned messages) -->
+<div id="chatInfoView" style="display:none">
+  <header class="sub-header">
+    <button id="chatInfoBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="chatInfo">Chat info</div>
+  </header>
+  <div class="settings-body">
+    <div class="settings-section">
+      <div class="settings-profile-row">
+        <div class="avatar big-avatar" id="chatInfoAvatar" style="margin:0">?</div>
+        <div class="status-text">
+          <div class="status-name" id="chatInfoName">—</div>
+          <div class="status-sub" id="chatInfoSub">—</div>
+        </div>
+      </div>
+      <div id="chatInfoGroupFields" style="display:none">
+        <div class="setting-row"><span data-i18n="groupDesc">Group description</span></div>
+        <input id="groupDescInput" type="text" placeholder="Group description" style="width:100%;padding:10px;border:1px solid #d1d7db;border-radius:8px;margin-bottom:8px">
+        <button id="groupDescSaveBtn" class="btn-small" data-i18n="save">Save</button>
+        <div class="setting-row"><span data-i18n="adminOnlySend">Only admins can send</span><input type="checkbox" id="adminOnlySendToggle" class="switch"></div>
+        <button id="addMembersBtn" class="btn-secondary" data-i18n="addMembers">➕ Add members</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="pinnedMessages">Pinned messages</div>
+      <div id="pinnedList"></div>
+    </div>
+    <div class="settings-section" id="chatInfoMembersSection" style="display:none">
+      <div class="settings-title" data-i18n="members">Members</div>
+      <div id="chatInfoMembers"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Poll composer -->
+<div id="pollView" style="display:none">
+  <header class="sub-header">
+    <button id="pollBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="createPoll">Create poll</div>
+  </header>
+  <div class="settings-body">
+    <input id="pollQuestionInput" type="text" placeholder="Question" data-i18n-ph="pollQuestion" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <input class="poll-option-input" type="text" placeholder="Option 1" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <input class="poll-option-input" type="text" placeholder="Option 2" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <input class="poll-option-input" type="text" placeholder="Option 3 (optional)" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <input class="poll-option-input" type="text" placeholder="Option 4 (optional)" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <button id="pollCreateBtn" class="btn-primary" data-i18n="createPoll">Create poll</button>
+  </div>
+</div>
+
+<!-- Broadcast composer -->
+<div id="broadcastView" style="display:none">
+  <header class="sub-header">
+    <button id="broadcastBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="newBroadcast">New broadcast</div>
+  </header>
+  <div class="settings-body">
+    <input id="broadcastNameInput" type="text" placeholder="Broadcast list name" data-i18n-ph="broadcastName" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%">
+    <div class="settings-title" data-i18n="pickContacts">Pick contacts</div>
+    <div id="broadcastPickList"></div>
+    <textarea id="broadcastMsgInput" rows="3" placeholder="Message" data-i18n-ph="message" style="padding:11px;border:1px solid #d1d7db;border-radius:8px;width:100%"></textarea>
+    <button id="broadcastSendBtn" class="btn-primary" data-i18n="sendBroadcast">Create &amp; send</button>
+    <div class="settings-title" data-i18n="yourBroadcasts">Your broadcast lists</div>
+    <div id="broadcastLists"></div>
+  </div>
+</div>
+
+<!-- Contact share picker -->
+<div id="contactShareView" style="display:none">
+  <header class="sub-header">
+    <button id="contactShareBackBtn" class="icon-btn">←</button>
+    <div class="sub-title" data-i18n="shareContact">Share contact</div>
+  </header>
+  <div id="contactShareList"></div>
+</div>
+
+<!-- Generic PIN overlay (two-step verification + chat lock) -->
+<div id="pinOverlay" style="display:none">
+  <div class="incoming-inner">
+    <div id="pinTitle" class="status-name">—</div>
+    <p id="pinHint" class="hint" style="text-align:center"></p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="padding:12px;border:1px solid #d1d7db;border-radius:8px;width:220px;text-align:center;font-size:18px">
+    <input id="pinConfirmInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Confirm PIN" style="padding:12px;border:1px solid #d1d7db;border-radius:8px;width:220px;text-align:center;font-size:18px;display:none">
+    <p id="pinError" class="auth-err"></p>
+    <div class="incoming-btns">
+      <button id="pinCancelBtn" class="btn-danger-big" data-i18n="cancel">Cancel</button>
+      <button id="pinSubmitBtn" class="btn-accept-big" data-i18n="confirm">Confirm</button>
+    </div>
+  </div>
 </div>
 
 <!-- New chat / contacts -->
@@ -142,6 +408,29 @@
   <div class="new-chat-actions">
     <button id="newGroupBtn" class="btn-secondary" data-i18n="newGroup">👥 New group</button>
   </div>
+  <div class="new-chat-actions" style="padding-top:0">
+    <button id="newBroadcastBtn" class="btn-secondary" data-i18n="newBroadcast">📣 New broadcast</button>
+  </div>
+  <div class="add-number-row">
+    <select id="addNumberCc" aria-label="Country code">
+      <option value="+91" selected>+91</option>
+      <option value="+880">+880</option>
+      <option value="+92">+92</option>
+      <option value="+971">+971</option>
+      <option value="+966">+966</option>
+      <option value="+974">+974</option>
+      <option value="+965">+965</option>
+      <option value="+968">+968</option>
+      <option value="+973">+973</option>
+      <option value="+60">+60</option>
+      <option value="+65">+65</option>
+      <option value="+1">+1</option>
+      <option value="+44">+44</option>
+    </select>
+    <input id="addNumberInput" type="tel" placeholder="Add by number" data-i18n-ph="addByNumber" autocomplete="tel">
+    <button id="addNumberBtn" class="btn-small" data-i18n="add">Add</button>
+  </div>
+  <div id="addNumberResult" class="hint"></div>
   <div id="groupNameRow" style="display:none">
     <input id="groupNameInput" type="text" placeholder="Group name" data-i18n-ph="groupName">
     <button id="createGroupBtn" class="btn-primary" data-i18n="createGroup">Create group</button>
@@ -160,6 +449,8 @@
     <div class="avatar big-avatar" id="profileAvatar">?</div>
     <button id="profilePhotoBtn" class="btn-secondary" data-i18n="changePhoto">Change photo</button>
     <input id="profilePhotoInput" type="file" accept="image/*" style="display:none">
+    <label data-i18n="chooseAvatar">Or pick a built-in avatar</label>
+    <div id="avatarChoices" class="avatar-grid"></div>
     <label data-i18n="yourName2">Name</label>
     <input id="profileName" type="text">
     <label data-i18n="about">About</label>
@@ -168,27 +459,166 @@
   </div>
 </div>
 
-<!-- Settings -->
+<!-- Settings — WhatsApp-style sections. Every row is wired to
+     real behaviour; there are no dead buttons. -->
 <div id="settingsView" style="display:none">
   <header class="sub-header">
     <button id="settingsBackBtn" class="icon-btn">←</button>
     <div class="sub-title" data-i18n="settings">Settings</div>
   </header>
   <div class="settings-body">
-    <div class="setting-row">
-      <span data-i18n="language">Language</span>
-      <select id="langSelect">
-        <option value="en">English</option>
-        <option value="bn">বাংলা</option>
-      </select>
+    <div class="settings-logo-row">
+      <img src="app-logo.png" class="app-logo-img small" alt="Hifjur Messenger logo">
+      <span class="settings-logo-name">Hifjur Messenger</span>
     </div>
-    <div class="setting-row">
-      <span data-i18n="profileRow">Profile</span>
-      <button id="openProfileBtn" class="btn-small" data-i18n="open">Open</button>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsProfile">Profile</div>
+      <div class="settings-profile-row">
+        <div class="avatar big-avatar" id="settingsAvatar" style="margin:0">?</div>
+        <div class="status-text">
+          <div class="status-name" id="settingsName">—</div>
+          <div class="status-sub" id="settingsAbout">—</div>
+        </div>
+        <button id="settingsEditProfileBtn" class="btn-small" data-i18n="edit">Edit</button>
+      </div>
     </div>
-    <div class="setting-row">
-      <span data-i18n="version">Version</span>
-      <span class="muted">Hifjur Messenger (v1.2)</span>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsAccount">Account</div>
+      <div class="setting-row">
+        <span data-i18n="lastSeen">Last seen</span>
+        <select id="lastSeenSelect">
+          <option value="everyone" data-i18n="lsEveryone">Everyone</option>
+          <option value="contacts" data-i18n="lsContacts">My contacts</option>
+          <option value="nobody" data-i18n="lsNobody">Nobody</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="readReceipts">Read receipts (blue ticks)</span>
+        <input type="checkbox" id="readReceiptsToggle" class="switch">
+      </div>
+      <div class="setting-row">
+        <span data-i18n="statusPrivacy">Status privacy</span>
+        <select id="statusPrivacySelect">
+          <option value="everyone" data-i18n="lsEveryone">Everyone</option>
+          <option value="contacts" data-i18n="lsContacts">My contacts</option>
+          <option value="nobody" data-i18n="lsNobody">Nobody</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="twoStep">Two-step verification</span>
+        <button id="twoStepBtn" class="btn-small" data-i18n="setPin">Set PIN</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="chatLockPin">Chat lock PIN</span>
+        <button id="chatLockPinBtn" class="btn-small" data-i18n="setPin">Set PIN</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="changeNumber">Change number</span>
+        <button id="changeNumberBtn" class="btn-small" data-i18n="change">Change</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="deleteAccount">Delete my account</span>
+        <button id="deleteAccountBtn" class="btn-small btn-danger" data-i18n="delete">Delete</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="blocked">Blocked</div>
+      <div id="blockedList"></div>
+      <p class="hint" id="blockedEmpty" data-i18n="noBlocked">No blocked contacts.</p>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsChats">Chats</div>
+      <div class="setting-row">
+        <span data-i18n="theme">Theme</span>
+        <select id="themeSelect">
+          <option value="light" data-i18n="themeLight">Light</option>
+          <option value="dark" data-i18n="themeDark">Dark</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="wallpaper">Wallpaper</span>
+        <div class="wallpaper-swatches" id="wallpaperSwatches">
+          <button class="wall-swatch" data-wallpaper="default" title="Default"></button>
+          <button class="wall-swatch" data-wallpaper="green" title="Green"></button>
+          <button class="wall-swatch" data-wallpaper="blue" title="Blue"></button>
+          <button class="wall-swatch" data-wallpaper="pink" title="Pink"></button>
+          <button class="wall-swatch" data-wallpaper="dark" title="Dark"></button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="fontSize">Font size</span>
+        <select id="fontSizeSelect">
+          <option value="small" data-i18n="fontSmall">Small</option>
+          <option value="medium" data-i18n="fontMedium">Medium</option>
+          <option value="large" data-i18n="fontLarge">Large</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="mediaVisibility">Media visibility</span>
+        <input type="checkbox" id="mediaVisibilityToggle" class="switch">
+      </div>
+      <div class="setting-row">
+        <span data-i18n="enterToSend">Enter to send</span>
+        <input type="checkbox" id="enterToSendToggle" class="switch">
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsNotifications">Notifications</div>
+      <div class="setting-row">
+        <span data-i18n="msgNotifications">Message notifications</span>
+        <input type="checkbox" id="msgNotifToggle" class="switch">
+      </div>
+      <div class="setting-row">
+        <span data-i18n="callRingtone">Call ringtone</span>
+        <input type="checkbox" id="callRingtoneToggle" class="switch">
+      </div>
+      <div class="setting-row">
+        <span data-i18n="silenceUnknown">Silence unknown callers</span>
+        <input type="checkbox" id="silenceUnknownToggle" class="switch">
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsStorage">Storage and data</div>
+      <div class="setting-row">
+        <span data-i18n="storageUsed">Storage used</span>
+        <span class="muted" id="storageUsedText">—</span>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="clearCache">Clear cache</span>
+        <button id="clearCacheBtn" class="btn-small" data-i18n="clear">Clear</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="autoDownload">Media auto-download</span>
+        <select id="autoDownloadSelect">
+          <option value="wifi-data" data-i18n="adBoth">Wi-Fi and mobile data</option>
+          <option value="wifi" data-i18n="adWifi">Wi-Fi only</option>
+          <option value="never" data-i18n="adNever">Never</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="chatBackup">Chat backup</span>
+        <button id="backupBtn" class="btn-small" data-i18n="backup">Backup</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title" data-i18n="settingsHelp">Help</div>
+      <div class="setting-row">
+        <span data-i18n="language">Language</span>
+        <select id="langSelect">
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="profileRow">Profile</span>
+        <button id="openProfileBtn" class="btn-small" data-i18n="open">Open</button>
+      </div>
+      <div class="setting-row">
+        <span data-i18n="version">Version</span>
+        <span class="muted">Hifjur Messenger (v1.3)</span>
+      </div>
+      <p class="hint" data-i18n="aboutText">Hifjur Messenger — free chats, voice messages and live audio &amp; video calls. No ads, no fees.</p>
+      <button id="releasesBtn" class="btn-secondary" data-i18n="releases">⬇ Download / releases</button>
     </div>
     <button id="logoutBtn" class="btn-secondary" data-i18n="logout">Log out</button>
   </div>
@@ -206,6 +636,13 @@
       <button id="statusViewerClose" class="icon-btn">✕</button>
     </div>
     <div id="statusViewerBody"></div>
+    <div id="statusReactRow" class="react-row" style="justify-content:center;padding:12px 0">
+      <button class="react-btn" data-emoji="❤️">❤️</button>
+      <button class="react-btn" data-emoji="👍">👍</button>
+      <button class="react-btn" data-emoji="😂">😂</button>
+      <button class="react-btn" data-emoji="🙏">🙏</button>
+    </div>
+    <div id="statusReactCounts" class="hint" style="text-align:center"></div>
   </div>
 </div>
 
@@ -219,6 +656,8 @@
     <input id="statusTextInput" type="text" placeholder="Write a status..." data-i18n-ph="statusPh">
     <button id="statusPhotoBtn" class="btn-secondary" data-i18n="addPhotoStatus">📷 Add a photo</button>
     <input id="statusPhotoInput" type="file" accept="image/*" style="display:none">
+    <button id="statusVoiceBtn" class="btn-secondary" data-i18n="addVoiceStatus">🎤 Add a voice status</button>
+    <span id="statusVoiceInfo" class="hint" style="display:none"></span>
     <button id="statusPostBtn" class="btn-primary" data-i18n="postStatus">Post status</button>
     <p class="hint" data-i18n="statusHint">Status disappears after 24 hours.</p>
   </div>
@@ -226,8 +665,38 @@
 
 <div id="menuSheet" class="menu-sheet" style="display:none">
   <button id="menuProfile" data-i18n="profile">Profile</button>
+  <button id="menuStarred" data-i18n="starredMessages">⭐ Starred messages</button>
   <button id="menuSettings" data-i18n="settings">Settings</button>
   <button id="menuLogout" data-i18n="logout">Log out</button>
+</div>
+
+<!-- Live 1:1 call view (v1.3) -->
+<div id="callView" style="display:none">
+  <div class="call-top">
+    <div class="avatar big-avatar" id="callAvatar">?</div>
+    <div id="callName">—</div>
+    <div id="callStatus" class="call-status">—</div>
+  </div>
+  <video id="remoteVideo" autoplay playsinline></video>
+  <video id="localVideo" autoplay playsinline muted></video>
+  <div class="call-controls">
+    <button id="micToggleBtn" class="call-btn" title="Mute">🎤</button>
+    <button id="camToggleBtn" class="call-btn" title="Camera">📹</button>
+    <button id="speakerBtn" class="call-btn" title="Speaker">🔊</button>
+    <button id="endCallBtn" class="call-btn call-end" title="End call">🔴</button>
+  </div>
+</div>
+
+<!-- Incoming call -->
+<div id="incomingCallModal" style="display:none">
+  <div class="incoming-inner">
+    <div class="avatar big-avatar" id="incomingAvatar">?</div>
+    <div id="incomingCallText">—</div>
+    <div class="incoming-btns">
+      <button id="declineCallBtn" class="btn-danger-big">✕ <span data-i18n="decline">Decline</span></button>
+      <button id="acceptCallBtn" class="btn-accept-big">✓ <span data-i18n="accept">Accept</span></button>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="toast" style="display:none"></div>
@@ -259,9 +728,9 @@ window.__hmLoadingWatchdog = setTimeout(function () {
      before app.js — no ES modules, so nothing can stall on module
      loading from file:// on older WebViews. Order matters: app,
      then auth, then firestore. -->
-<script src="firebase/firebase-app-compat.js?v=3"></script>
-<script src="firebase/firebase-auth-compat.js?v=3"></script>
-<script src="firebase/firebase-firestore-compat.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="firebase/firebase-app-compat.js?v=4"></script>
+<script src="firebase/firebase-auth-compat.js?v=4"></script>
+<script src="firebase/firebase-firestore-compat.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

@@ -11,6 +11,30 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/wa_chats/$(chatId)).data.members;
     }
 
+    // Block (v1.3): in a 1:1 chat, the other member is the one who is
+    // not me. True when that other member has my uid in their
+    // blockedUids. Groups (members.size() != 2) are never blocked —
+    // blocking is a 1:1 concept; a blocked person's group messages
+    // still show, as in WhatsApp. Short-circuiting callers check
+    // membership/existence first, so get() never runs on a missing doc.
+    function otherMemberUid(chatId, me) {
+      let m = get(/databases/$(database)/documents/wa_chats/$(chatId)).data.members;
+      return m.size() == 2 ? (m[0] == me ? m[1] : m[0]) : "";
+    }
+    function isBlockedByPeer(chatId, me) {
+      let other = otherMemberUid(chatId, me);
+      return other != ""
+        && me in get(/databases/$(database)/documents/wa_users/$(other)).data.get("blockedUids", []);
+    }
+    // Admin-only send (v1.3 parity): when a group sets adminOnlySend,
+    // only its admins may post. Open groups (flag off / missing) let
+    // every member send.
+    function canSendInChat(chatId, uid) {
+      let chat = get(/databases/$(database)/documents/wa_chats/$(chatId)).data;
+      return !(chat.get("adminOnlySend", false) == true)
+        || uid in chat.get("admins", []);
+    }
+
     // ---- User profiles (wa_users) ----
     // Any signed-in user can read profiles (chat list, contact list,
     // chat headers all read other users' docs). A user writes only
@@ -28,8 +52,11 @@ service cloud.firestore {
     // chat needs at least 2 members; a group must carry a name, a 1:1
     // chat must have exactly 2 members and no group name.
     // Update: members only, and only the live fields may change
-    // (last message, typing indicator, unread counts). Members, group
-    // name and group photo can never be rewritten by a plain update.
+    // (last message, typing indicator, unread counts, disappearing
+    // timer, pinned messages, mention list). Members, group name and
+    // group photo can never be rewritten by a plain update — except
+    // by a GROUP ADMIN, who may change members, admins, description,
+    // photo and the admin-only-send flag.
     // Delete: never — history is never hard-deleted.
     match /wa_chats/{chatId} {
       allow read: if isSignedIn() && request.auth.uid in resource.data.members;
@@ -42,26 +69,40 @@ service cloud.firestore {
       allow update: if isSignedIn() && request.auth.uid in resource.data.members
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['lastMessage', 'lastMessageAt', 'lastMessageSenderId',
-                    'typingUid', 'typingAt', 'unread']);
+                    'typingUid', 'typingAt', 'unread', 'disappearingTimer',
+                    'pinnedMessages', 'lastMessageMentions'])
+        && !isBlockedByPeer(chatId, request.auth.uid);
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.get("admins", [])
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['members', 'admins', 'description', 'photo', 'adminOnlySend']);
       allow delete: if false;
     }
 
     // ---- Messages (wa_messages, top-level, chatId field) ----
     // Read: members of that chat only. Create: the sender must be a
-    // member of the chat and senderId must be their own uid.
+    // member of the chat and senderId must be their own uid — and a
+    // user blocked by the 1:1 peer cannot send (isBlockedByPeer), and
+    // a non-admin cannot send in an admin-only group (canSendInChat).
     // Update: a member may only flip readBy / deliveredTo (read
-    // receipts — written by the READER, not the sender); the SENDER
-    // may edit their own text or tombstone it (deleted = true).
+    // receipts — written by the READER, not the sender); any member
+    // may change ONLY the reactions map, a poll's options (votes) or
+    // the view-once flag; the SENDER may edit their own text or
+    // tombstone it (deleted = true).
     // Delete: never — delete is a tombstone, history is never lost.
     match /wa_messages/{messageId} {
       allow read: if isChatMember(resource.data.chatId);
       allow create: if isSignedIn()
         && request.resource.data.senderId == request.auth.uid
-        && isChatMember(request.resource.data.chatId);
+        && isChatMember(request.resource.data.chatId)
+        && canSendInChat(request.resource.data.chatId, request.auth.uid)
+        && !isBlockedByPeer(request.resource.data.chatId, request.auth.uid);
       allow update: if isSignedIn() && isChatMember(resource.data.chatId)
         && (
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['readBy', 'deliveredTo'])
+          || request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['reactions', 'pollOptions', 'viewedOnce'])
           || (resource.data.senderId == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['text', 'deleted', 'edited', 'editedAt']))
@@ -71,13 +112,42 @@ service cloud.firestore {
 
     // ---- Status (wa_status, 24h stories) ----
     // Anyone signed-in can view. Only the owner posts or deletes their
-    // own status. No updates — expiry is enforced client-side (24h
-    // filter) and a status is replaced by posting a new one.
+    // own status. Updates: any signed-in user may change ONLY the
+    // reactions map (status reactions). No other updates — expiry is
+    // enforced client-side (24h filter) and a status is replaced by
+    // posting a new one.
     match /wa_status/{statusId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if false;
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---- Live 1:1 calls (wa_calls) ----
+    // One doc per call. Only the caller and the callee can read it.
+    // Create: the caller must be the signed-in user, callee must be a
+    // different user, and the call starts in state "ringing" with an
+    // offer. Update: caller or callee only, and only the signalling
+    // fields may change (answer, state, ICE candidates, endedAt) —
+    // the offer, the parties and the kind can never be rewritten.
+    // Delete: never — a finished call stays as call history.
+    match /wa_calls/{callId} {
+      allow read: if isSignedIn()
+        && (request.auth.uid == resource.data.callerId
+          || request.auth.uid == resource.data.calleeId);
+      allow create: if isSignedIn()
+        && request.resource.data.callerId == request.auth.uid
+        && request.resource.data.calleeId != request.auth.uid
+        && request.resource.data.state == "ringing"
+        && request.resource.data.offer is map;
+      allow update: if isSignedIn()
+        && (request.auth.uid == resource.data.callerId
+          || request.auth.uid == resource.data.calleeId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['answer', 'state', 'callerCandidates',
+                    'calleeCandidates', 'endedAt']);
+      allow delete: if false;
     }
   }
 }
